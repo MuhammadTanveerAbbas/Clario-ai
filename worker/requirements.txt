@@ -1,0 +1,8 @@
+# Runtime dependencies for the Clario transcription worker.
+# Lower bounds only: pin exact versions when you deploy, after checking
+# the current releases. See worker/README.md.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+psycopg[binary]>=3.2
+yt-dlp>=2025.1
+faster-whisper>=1.1

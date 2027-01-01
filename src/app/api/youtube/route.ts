@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/middleware/rate-limit';
 import { extractVideoId, fetchTranscript, fetchVideoMetadata } from '@/lib/youtube-engine';
 
 export const maxDuration = 60;
@@ -8,8 +7,6 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const rateLimitCheck = checkRateLimit(req, 'api');
-    if (!rateLimitCheck.allowed) return rateLimitCheck.response!;
 
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -24,11 +21,27 @@ export async function POST(req: NextRequest) {
     const videoId = extractVideoId(url.trim());
     if (!videoId) return NextResponse.json({ error: 'Invalid YouTube URL.' }, { status: 400 });
 
-    // Always run both in parallel transcript never throws
     const [transcript, metadata] = await Promise.all([
       fetchTranscript(videoId),
       fetchVideoMetadata(videoId),
     ]);
+
+    // Real captions only. Never return a fabricated transcript.
+    if (!transcript.text) {
+      return NextResponse.json(
+        {
+          error: 'No captions or transcript available for this video.',
+          hint: 'The video may have captions disabled, be private, age-restricted, or have no captions in a supported language. Paste the transcript text instead.',
+          videoId,
+          videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+          title: metadata.title,
+          author: metadata.author,
+          thumbnail: metadata.thumbnail,
+          method: transcript.method,
+        },
+        { status: 422 }
+      );
+    }
 
     return NextResponse.json({
       transcript: transcript.text,
@@ -43,25 +56,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: unknown) {
     console.error('[youtube] Unexpected error:', error);
-    // Even on unexpected error, try to return something useful
-    try {
-      const body = await req.clone().json() as { url?: string };
-      const videoId = body.url ? extractVideoId(body.url) : null;
-      if (videoId) {
-        const metadata = await fetchVideoMetadata(videoId).catch(() => ({ title: '', author: '', thumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`, duration: null, viewCount: null }));
-        return NextResponse.json({
-          transcript: `Video: ${metadata.title || videoId}\nChannel: ${metadata.author || 'Unknown'}\nURL: https://www.youtube.com/watch?v=${videoId}\nNote: Could not retrieve transcript for this video.`,
-          videoId,
-          videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
-          title: metadata.title,
-          author: metadata.author,
-          thumbnail: metadata.thumbnail,
-          method: 'stub',
-          language: 'en',
-          charCount: 0,
-        });
-      }
-    } catch { /* fall through */ }
     return NextResponse.json({ error: 'Failed to process video.' }, { status: 500 });
   }
 }

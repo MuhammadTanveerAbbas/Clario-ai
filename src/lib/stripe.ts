@@ -1,10 +1,19 @@
 import Stripe from 'stripe'
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing STRIPE_SECRET_KEY environment variable')
-}
+let client: Stripe | null = null
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: '2026-02-25.clover',
-  typescript: true,
-})
+/** Lazy Stripe client. Throws only when a billing route actually needs the key. */
+export function getStripe(): Stripe {
+  if (client) return client
+
+  const key = process.env.STRIPE_SECRET_KEY
+  if (!key) {
+    throw new Error('Missing STRIPE_SECRET_KEY environment variable')
+  }
+
+  client = new Stripe(key, {
+    apiVersion: '2026-02-25.clover',
+    typescript: true,
+  })
+  return client
+}

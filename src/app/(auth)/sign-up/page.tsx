@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -194,7 +195,7 @@ function SignUpForm() {
         <div className="auth-left">
           <div className="auth-card">
             <Link href="/" className="auth-logo">
-              <img
+              <Image
                 src="/Clario.png"
                 alt=""
                 width={26}

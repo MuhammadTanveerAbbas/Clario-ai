@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/middleware/rate-limit';
 import { sanitizeAndValidate } from '@/lib/input-validation';
-import { checkUsageLimit } from '@/lib/usage-limits';
 import { generateWithFallback } from '@/lib/ai-fallback';
+import { isAdminEmail, releaseUsage, reserveUsage } from '@/lib/usage-gate';
 import { z } from 'zod';
 
 export const maxDuration = 60;
@@ -49,10 +48,6 @@ const CREATOR_MODES = {
 
 export async function POST(request: Request) {
   try {
-    const rateLimitCheck = checkRateLimit(request as any, 'api');
-    if (!rateLimitCheck.allowed) {
-      return rateLimitCheck.response!;
-    }
 
     let body: unknown;
     try {
@@ -80,42 +75,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan, requests_used, email')
-      .eq('id', user.id)
-      .single();
-
-    const tier = (profile?.plan || 'free') as 'free' | 'pro';
-    const currentUsage = profile?.requests_used || 0;
-
-    if (profile?.email !== process.env.ADMIN_EMAIL) {
-      const usageCheck = checkUsageLimit(tier, currentUsage);
-      if (!usageCheck.allowed) {
-        return NextResponse.json(
-          { error: 'Usage limit reached' },
-          { status: 403 }
-        );
-      }
-    }
-
     const modeConfig = CREATOR_MODES[mode as keyof typeof CREATOR_MODES];
     if (!modeConfig) {
       return NextResponse.json({ error: 'Invalid mode' }, { status: 400 });
     }
 
-    const result = await generateWithFallback(
-      `Content:\n${validation.sanitized}`,
-      modeConfig.prompt,
-      { model: 'llama-3.3-70b-versatile', maxTokens: 2048, temperature: 0.7 }
-    );
-
-    await supabase.rpc('increment_usage', {
-      p_user_id: user.id,
-      p_type: 'creator_mode',
+    const gate = await reserveUsage(supabase, user.id, 'creator_mode', {
+      bypassLimit: isAdminEmail(user.email),
+      metadata: { mode },
     });
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error, message: gate.message }, { status: gate.status });
+    }
 
-    return NextResponse.json({ result, modeName: modeConfig.name });
+    try {
+      const result = await generateWithFallback(
+        `Content:\n${validation.sanitized}`,
+        modeConfig.prompt,
+        { maxTokens: 2048, temperature: 0.7 }
+      );
+      return NextResponse.json({ result, modeName: modeConfig.name });
+    } catch (aiError) {
+      await releaseUsage(gate.reservation.eventId);
+      throw aiError;
+    }
 
   } catch (error: any) {
     console.error('Creator mode error:', error);

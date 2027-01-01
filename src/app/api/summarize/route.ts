@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { checkRateLimit } from '@/middleware/rate-limit'
 import { sanitizeAndValidate } from '@/lib/input-validation'
-import { checkUsageLimit } from '@/lib/usage-limits'
 import { generateWithFallback } from '@/lib/ai-fallback'
+import { isAdminEmail, releaseUsage, reserveUsage } from '@/lib/usage-gate'
+import { UNTRUSTED_CONTENT_RULE, wrapUntrustedContent } from '@/lib/prompt-guard'
 import { z } from 'zod'
 
 export const maxDuration = 90;
@@ -401,10 +401,6 @@ Format your response exactly like this:
 
 export async function POST(request: Request) {
   try {
-    const rateLimitCheck = checkRateLimit(request as any, 'api')
-    if (!rateLimitCheck.allowed) {
-      return rateLimitCheck.response!
-    }
 
     let body: unknown;
     try {
@@ -432,27 +428,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan, requests_used, email')
-      .eq('id', user.id)
-      .single()
-
-    const tier = (profile?.plan || 'free') as 'free' | 'pro'
-    const currentUsage = profile?.requests_used || 0
-
-    if (profile?.email !== process.env.ADMIN_EMAIL) {
-      const usageCheck = checkUsageLimit(tier, currentUsage)
-      if (!usageCheck.allowed) {
-        return NextResponse.json({
-          error: 'Usage limit reached',
-          message: `You've used all ${usageCheck.limit} requests on your ${tier} plan. Upgrade to continue.`,
-        }, { status: 403 })
-      }
-    }
-
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json({ error: 'AI service not configured' }, { status: 500 })
+    }
+
+    // Reserve quota before generating. The database enforces the limit
+    // atomically, so concurrent requests cannot exceed the plan.
+    const gate = await reserveUsage(supabase, user.id, 'summary', {
+      bypassLimit: isAdminEmail(user.email),
+      metadata: { mode },
+    })
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error, message: gate.message }, { status: gate.status })
     }
 
     const modePrompt = MODE_PROMPTS[mode] || MODE_PROMPTS['bullet-summary']
@@ -478,17 +465,17 @@ CRITICAL RULES:
     const contextNote = sourceParts.length
       ? `\n\n[Source metadata — include title and URL in your output where relevant]\n${sourceParts.join('\n')}`
       : ''
-    const userPrompt = `Analyze and summarize the following content. Use ONLY information present in the text below — do not invent facts, statistics, quotes, or names that are not in the source.${contextNote}\n\n---\n\n${sanitizedText}`
+    const userPrompt = `Analyze and summarize the following content. Use ONLY information present in the text below, do not invent facts, statistics, quotes, or names that are not in the source.${contextNote}\n\n${UNTRUSTED_CONTENT_RULE}\n\n${wrapUntrustedContent('summarizer_input', sanitizedText)}`
 
     let summary: string;
     try {
       summary = await generateWithFallback(userPrompt, systemPrompt, {
-        model: 'llama-3.3-70b-versatile',
         maxTokens: modeConfig.maxTokens,
         temperature: 0.12,
       })
     } catch (aiError: any) {
       console.error('[Summarize API] AI error:', aiError.message);
+      await releaseUsage(gate.reservation.eventId)
       return NextResponse.json({ error: aiError.message || 'Failed to generate summary' }, { status: 500 })
     }
 
@@ -505,13 +492,6 @@ CRITICAL RULES:
       summary_mode: mode,
     }).then(({ error }) => {
       if (error) console.error('[Summarize API] DB insert error:', error.message)
-    })
-
-    void supabase.rpc('increment_usage', {
-      p_user_id: user.id,
-      p_type: 'summary',
-    }).then(({ error }) => {
-      if (error) console.error('[Summarize API] Track usage error:', error.message)
     })
 
     return NextResponse.json({ summary })

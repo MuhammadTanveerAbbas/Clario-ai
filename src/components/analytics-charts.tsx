@@ -61,7 +61,8 @@ export function AnalyticsCharts({ refreshKey = 0 }: { refreshKey?: number }) {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Fetch on mount and when the parent asks to refresh.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadAnalytics();
   }, [loadAnalytics, refreshKey]);
 

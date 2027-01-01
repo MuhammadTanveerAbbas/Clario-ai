@@ -3,37 +3,133 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const runtime = "nodejs";
-export const alt = "Clario - AI content platform for creators";
+export const alt = "Clario: AI content workspace for creators and teams";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const fraunces = await readFile(join(process.cwd(), "assets/Fraunces-Regular.ttf"));
-const cantarell = await readFile(join(process.cwd(), "assets/Cantarell-Regular.ttf"));
+const fraunces = await readFile(
+  join(process.cwd(), "assets/Fraunces-Regular.ttf"),
+);
+const cantarell = await readFile(
+  join(process.cwd(), "assets/Cantarell-Regular.ttf"),
+);
+
+const TECH = [
+  {
+    label: "Next.js",
+    color: "#000000",
+    path: "M18.665 21.978A11.94 11.94 0 0 1 12 24C5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251zm-3.332-8.533l1.6 2.061V7.2h-1.6z",
+  },
+  {
+    label: "React",
+    color: "#61DAFB",
+    path: "M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236a2.236 2.236 0 0 1-2.236-2.236a2.236 2.236 0 0 1 2.235-2.236a2.236 2.236 0 0 1 2.236 2.236m2.648-10.69c-1.346 0-3.107.96-4.888 2.622c-1.78-1.653-3.542-2.602-4.887-2.602c-.41 0-.783.093-1.106.278c-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03c-.704 3.113-.39 5.588.988 6.38c.32.187.69.275 1.102.275c1.345 0 3.107-.96 4.888-2.624c1.78 1.654 3.542 2.603 4.887 2.603c.41 0 .783-.09 1.106-.275c1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032c.704-3.11.39-5.587-.988-6.38a2.17 2.17 0 0 0-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127c.666.382.955 1.835.73 3.704c-.054.46-.142.945-.25 1.44a23.5 23.5 0 0 0-3.107-.534A24 24 0 0 0 12.769 4.7c1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28c-.686.72-1.37 1.537-2.02 2.442a23 23 0 0 0-3.113.538a15 15 0 0 1-.254-1.42c-.23-1.868.054-3.32.714-3.707c.19-.09.4-.127.563-.132zm4.882 3.05q.684.704 1.36 1.564c-.44-.02-.89-.034-1.345-.034q-.691-.001-1.36.034c.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093q.61.874 1.183 1.86q.557.961 1.018 1.946c-.308.655-.646 1.31-1.013 1.95c-.38.66-.773 1.288-1.18 1.87a25.6 25.6 0 0 1-4.412.005a27 27 0 0 1-1.183-1.86q-.557-.961-1.018-1.946a25 25 0 0 1 1.013-1.954c.38-.66.773-1.286 1.18-1.868A25 25 0 0 1 12 8.098zm-3.635.254c-.24.377-.48.763-.704 1.16q-.336.585-.635 1.174c-.265-.656-.49-1.31-.676-1.947c.64-.15 1.315-.283 2.015-.386zm7.26 0q1.044.153 2.006.387c-.18.632-.405 1.282-.66 1.933a26 26 0 0 0-1.345-2.32zm3.063.675q.727.226 1.375.498c1.732.74 2.852 1.708 2.852 2.476c-.005.768-1.125 1.74-2.857 2.475c-.42.18-.88.342-1.355.493a24 24 0 0 0-1.1-2.98c.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98a23 23 0 0 0-1.086 2.964c-.484-.15-.944-.318-1.37-.5c-1.732-.737-2.852-1.706-2.852-2.474s1.12-1.742 2.852-2.476c.42-.18.88-.342 1.356-.494m11.678 4.28c.265.657.49 1.312.676 1.948c-.64.157-1.316.29-2.016.39a26 26 0 0 0 1.341-2.338zm-9.945.02c.2.392.41.783.64 1.175q.345.586.705 1.143a22 22 0 0 1-2.006-.386c.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423c.23 1.868-.054 3.32-.714 3.708c-.147.09-.338.128-.563.128c-1.012 0-2.514-.807-4.11-2.28c.686-.72 1.37-1.536 2.02-2.44c1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532c.66.905 1.345 1.727 2.035 2.446c-1.595 1.483-3.092 2.295-4.11 2.295a1.2 1.2 0 0 1-.553-.132c-.666-.38-.955-1.834-.73-3.703c.054-.46.142-.944.25-1.438zm4.56.64q.661.032 1.345.034q.691.001 1.36-.034c-.44.572-.895 1.095-1.345 1.565q-.684-.706-1.36-1.565",
+  },
+  {
+    label: "TypeScript",
+    color: "#3178C6",
+    path: "M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75q.918 0 1.627.111a6.4 6.4 0 0 1 1.306.34v2.458a4 4 0 0 0-.643-.361a5 5 0 0 0-.717-.26a5.5 5.5 0 0 0-1.426-.2q-.45 0-.819.086a2.1 2.1 0 0 0-.623.242q-.254.156-.393.374a.9.9 0 0 0-.14.49q0 .294.156.529q.156.234.443.444c.287.21.423.276.696.41q.41.203.926.416q.705.296 1.266.628q.561.333.963.753q.402.418.614.957q.213.538.214 1.253q0 .986-.373 1.656a3 3 0 0 1-1.012 1.085a4.4 4.4 0 0 1-1.487.596q-.85.18-1.79.18a10 10 0 0 1-1.84-.164a5.5 5.5 0 0 1-1.512-.493v-2.63a5.03 5.03 0 0 0 3.237 1.2q.5 0 .872-.09q.373-.09.623-.25q.249-.162.373-.38a1.02 1.02 0 0 0-.074-1.089a2.1 2.1 0 0 0-.537-.5a5.6 5.6 0 0 0-.807-.444a28 28 0 0 0-1.007-.436q-1.377-.575-2.053-1.405t-.676-2.005q0-.92.369-1.582q.368-.662 1.004-1.089a4.5 4.5 0 0 1 1.47-.629a7.5 7.5 0 0 1 1.77-.201m-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z",
+  },
+  {
+    label: "Supabase",
+    color: "#3FCF8E",
+    path: "M11.9 1.036c-.015-.986-1.26-1.41-1.874-.637L.764 12.05C-.33 13.427.65 15.455 2.409 15.455h9.579l.113 7.51c.014.985 1.259 1.408 1.873.636l9.262-11.653c1.093-1.375.113-3.403-1.645-3.403h-9.642z",
+  },
+  {
+    label: "Stripe",
+    color: "#635BFF",
+    path: "M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409c0-.831.683-1.305 1.901-1.305c2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0C9.667 0 7.589.654 6.104 1.872C4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219c2.585.92 3.445 1.574 3.445 2.583c0 .98-.84 1.545-2.354 1.545c-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813c1.664-1.305 2.525-3.236 2.525-5.732c0-4.128-2.524-5.851-6.594-7.305z",
+  },
+];
 
 export default function OGImage() {
   return new ImageResponse(
     (
-      <div style={{ width: 1200, height: 630, background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Cantarell" }}>
-        <div style={{ width: 1120, height: 630, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 540 }}>
-            <div style={{ width: 92, height: 92, borderRadius: 22, background: "#f97316", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 26 }}>
-              <svg width="54" height="54" viewBox="0 0 32 32" fill="none">
-                <g stroke="white" strokeWidth="2.8" strokeLinecap="round" fill="none">
-                  <path d="M16 6L6 11l10 5 10-5-10-5z" />
-                  <path d="M6 21l10 5 10-5" />
-                  <path d="M6 16l10 5 10-5" />
-                </g>
+      <div
+        style={{
+          width: 1200,
+          height: 630,
+          background: "#ffffff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontFamily: "Cantarell",
+        }}
+      >
+        <div
+          style={{
+            width: 1000,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
+          <div
+            style={{
+              width: 128,
+              height: 128,
+              borderRadius: 28,
+              background: "#f97316",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: 28,
+            }}
+          >
+            <svg width="72" height="72" viewBox="0 0 32 32" fill="none">
+              <g stroke="white" strokeWidth="2.8" strokeLinecap="round" fill="none">
+                <path d="M16 6L6 11l10 5 10-5-10-5z" />
+                <path d="M6 21l10 5 10-5" />
+                <path d="M6 16l10 5 10-5" />
+              </g>
+            </svg>
+          </div>
+          <div
+            style={{
+              fontFamily: "Fraunces",
+              fontSize: 72,
+              lineHeight: 1,
+              color: "#111111",
+              letterSpacing: "-0.03em",
+              marginBottom: 18,
+              fontWeight: 700,
+            }}
+          >
+            Clario
+          </div>
+          <div
+            style={{
+              fontSize: 34,
+              color: "#555555",
+              lineHeight: 1.3,
+              textAlign: "center",
+              marginBottom: 48,
+            }}
+          >
+            AI content workspace for creators and teams
+          </div>
+          <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+            {TECH.map((t) => (
+              <svg
+                key={t.label}
+                width="56"
+                height="56"
+                viewBox="0 0 24 24"
+                fill={t.color}
+              >
+                <path d={t.path} />
               </svg>
-            </div>
-            <div style={{ fontFamily: "Fraunces", fontSize: 76, lineHeight: 1, color: "#171412", letterSpacing: "-0.03em", marginBottom: 20 }}>clario</div>
-            <div style={{ fontSize: 26, color: "#6f675e", lineHeight: 1.4, textAlign: "center" }}>Create content that sounds like your brand.</div>
+            ))}
           </div>
         </div>
       </div>
     ),
-    { ...size, fonts: [
-      { name: "Fraunces", data: fraunces, style: "normal", weight: 400 },
-      { name: "Cantarell", data: cantarell, style: "normal", weight: 400 },
-    ] }
+    {
+      ...size,
+      fonts: [
+        { name: "Fraunces", data: fraunces, style: "normal", weight: 400 },
+        { name: "Cantarell", data: cantarell, style: "normal", weight: 400 },
+      ],
+    },
   );
 }

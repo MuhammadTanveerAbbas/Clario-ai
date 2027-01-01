@@ -1,19 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { checkRateLimit } from '@/middleware/rate-limit'
-import { stripe } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
+import { appOrigin } from '@/lib/billing'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
   try {
-    const rateLimitCheck = checkRateLimit(request as any, 'api')
-    if (!rateLimitCheck.allowed) {
-      return rateLimitCheck.response!
-    }
-
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -23,7 +20,7 @@ export async function POST(request: Request) {
       .from('profiles')
       .select('stripe_customer_id')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
 
     if (!profile?.stripe_customer_id) {
       return NextResponse.json(
@@ -32,19 +29,19 @@ export async function POST(request: Request) {
       )
     }
 
-    const origin = request.headers.get('origin') || process.env.NEXT_PUBLIC_APP_URL || ''
-
-    const session = await stripe.billingPortal.sessions.create({
+    const session = await getStripe().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
-      return_url: `${origin}/settings`,
+      return_url: `${appOrigin(request)}/settings`,
+      ...(process.env.STRIPE_BILLING_PORTAL_CONFIGURATION_ID
+        ? { configuration: process.env.STRIPE_BILLING_PORTAL_CONFIGURATION_ID }
+        : {}),
     })
 
     return NextResponse.json({ url: session.url })
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to open billing portal'
     console.error('Stripe portal error:', error)
-    return NextResponse.json(
-      { error: error.message || 'Failed to open billing portal' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

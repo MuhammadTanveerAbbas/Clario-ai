@@ -14,45 +14,4 @@ export const SESSION_CONFIG = {
   flowType: 'pkce' as const,
 }
 
-export const SECURITY_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
-  'X-XSS-Protection': '1; mode=block',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()',
-  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
-  // CSP allows Paddle (payments) and Groq (AI)
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.paddle.com",
-    "worker-src 'self' blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co https://api.groq.com https://cdn.paddle.com",
-    "frame-src 'self' https://cdn.paddle.com",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "upgrade-insecure-requests",
-  ].join('; '),
-}
 
-export const RATE_LIMIT_CONFIG = {
-  api: {
-    default: 60,
-    auth: 5,
-    ai: 20,
-  },
-  sessionCacheTTL: 60 * 1000,
-  maxFailedAttempts: 5,
-  blockDuration: 15 * 60 * 1000,
-}
-
-export const CSRF_CONFIG = {
-  enabled: true,
-  tokenLength: 32,
-  cookieName: '__Host-csrf-token',
-  headerName: 'X-CSRF-Token',
-}

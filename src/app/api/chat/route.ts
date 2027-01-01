@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { checkRateLimit } from '@/middleware/rate-limit'
 import { sanitizeAndValidate } from '@/lib/input-validation'
-import { checkUsageLimit } from '@/lib/usage-limits'
 import { generateWithFallback } from '@/lib/ai-fallback'
+import { isAdminEmail, releaseUsage, reserveUsage } from '@/lib/usage-gate'
 import { z } from 'zod'
 
 export const maxDuration = 60;
@@ -57,10 +56,6 @@ Tone: Knowledgeable but conversational. Like a smart friend who happens to be a 
 
 export async function POST(request: Request) {
   try {
-    const rateLimitCheck = checkRateLimit(request as any, 'api')
-    if (!rateLimitCheck.allowed) {
-      return rateLimitCheck.response!
-    }
 
     let body: unknown;
     try {
@@ -88,27 +83,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan, requests_used, email')
-      .eq('id', user.id)
-      .single()
-
-    const tier = (profile?.plan || 'free') as 'free' | 'pro'
-    const currentUsage = profile?.requests_used || 0
-
-    if (profile?.email !== process.env.ADMIN_EMAIL) {
-      const usageCheck = checkUsageLimit(tier, currentUsage)
-      if (!usageCheck.allowed) {
-        return NextResponse.json({
-          error: 'Usage limit reached',
-          message: `You've used all ${usageCheck.limit} requests on your ${tier} plan. Upgrade to continue.`,
-        }, { status: 403 })
+    // A user may only continue their own conversations.
+    if (conversationId) {
+      const { data: ownedSession } = await supabase
+        .from('chat_sessions')
+        .select('id')
+        .eq('id', conversationId)
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (!ownedSession) {
+        return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
       }
     }
 
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json({ error: 'AI service not configured' }, { status: 500 })
+    }
+
+    const gate = await reserveUsage(supabase, user.id, 'chat', {
+      bypassLimit: isAdminEmail(user.email),
+      metadata: { has_brand_voice: Boolean(brandVoice) },
+    })
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error, message: gate.message }, { status: gate.status })
     }
 
     // Inject active brand voice into the system prompt when provided
@@ -129,12 +126,12 @@ export async function POST(request: Request) {
     let aiResponse: string;
     try {
       aiResponse = await generateWithFallback(prompt, systemPrompt, {
-        model: 'llama-3.3-70b-versatile',
         maxTokens: 3000,
         temperature: 0.55,
       })
     } catch (aiError: any) {
       console.error('[Chat API] AI error:', aiError.message);
+      await releaseUsage(gate.reservation.eventId)
       return NextResponse.json({ error: aiError.message || 'Failed to generate response' }, { status: 500 })
     }
 
@@ -153,20 +150,14 @@ export async function POST(request: Request) {
     }
 
     if (finalConversationId) {
-      void supabase.from('chat_messages').insert([
+      const { error: messageError } = await supabase.from('chat_messages').insert([
         { session_id: finalConversationId, user_id: user.id, role: 'user', content: sanitizedMessage },
         { session_id: finalConversationId, user_id: user.id, role: 'assistant', content: aiResponse },
-      ]).then(({ error }) => {
-        if (error) console.error('[Chat API] Message insert error:', error.message)
-      })
+      ])
+      if (messageError) {
+        console.error('[Chat API] Message insert error:', messageError.message)
+      }
     }
-
-    void supabase.rpc('increment_usage', {
-      p_user_id: user.id,
-      p_type: 'chat',
-    }).then(({ error }) => {
-      if (error) console.error('[Chat API] Track usage error:', error.message)
-    })
 
     return NextResponse.json({ response: aiResponse, conversationId: finalConversationId })
 

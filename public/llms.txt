@@ -6,16 +6,19 @@
 - Summarizer: turn articles, text, URLs, and YouTube videos into structured summaries with multiple modes.
 - Remix Studio: repurpose one piece of content into platform-native formats (e.g. posts, threads, scripts, outlines).
 - AI Chat: creator-focused chat with conversation history.
-- Brand Voice: save and apply a consistent voice across outputs.
+- Brand Voice: save and apply a consistent voice across outputs, with sample analysis.
+- Downloader: paste a public link to get media from yt-dlp supported sites, images, PDFs or any file. Files stream to the user and are never stored. Only metadata history is kept.
+- History: one unified feed of summaries, remixes, chats, comments, repurposes and downloads.
 - Dashboard: track usage, summaries, remixes, chats, comments, repurposes, and recent activity.
-- Calendar, history, templates, queue, and toolkit utilities for content workflows.
+- Calendar, templates, queue, toolkit (Angle Finder, Bio Builder, Hook Generator, Repurposer, Image Prompt) and AI Memory for content workflows.
 
 ## Plans
-- Free: limited monthly requests (see pricing).
-- Pro: higher limits and priority processing (see pricing).
+- Free: $0 with 100 AI requests/month, 3 Remix formats per run, 1 Brand Voice.
+- Pro: $19 per month or $180 per year with 1,000 AI requests/month, all 10 Remix formats, 3 Brand Voices, priority support.
 
 ## Key pages
 - Home: https://clario-hub.vercel.app/
+- About: https://clario-hub.vercel.app/about
 - Pricing: https://clario-hub.vercel.app/pricing
 - Privacy: https://clario-hub.vercel.app/privacy
 - Terms: https://clario-hub.vercel.app/terms

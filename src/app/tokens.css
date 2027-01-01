@@ -13,6 +13,16 @@
   --brand: #f97316;
   --brand-hover: #ea580c;
   --brand-soft: #fff7ed;
+
+  /* UI icon hues (SHIP icon system). Never purple/violet/indigo. */
+  --icon-blue: #2563eb;
+  --icon-green: #15803d;
+  --icon-orange: #c2410c;
+  --icon-red: #dc2626;
+  --icon-amber: #b45309;
+  --icon-teal: #0f766e;
+  --icon-sky: #0369a1;
+  --icon-pink: #be185d;
   --brand-2: #fb923c;
   --form-line: #3d3935;
   --color-white: #ffffff;

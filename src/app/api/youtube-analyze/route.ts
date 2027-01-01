@@ -6,10 +6,11 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/middleware/rate-limit';
 import { extractVideoId, analyzeVideo } from '@/lib/youtube-engine';
 import { sanitizeHtml, sanitizePlainText, sanitizeYoutubeUrl } from '@/lib/sanitize';
 import { generateCompletion } from '@/lib/ai-fallback';
+import { isAdminEmail, releaseUsage, reserveUsage } from '@/lib/usage-gate';
+import { UNTRUSTED_CONTENT_RULE, wrapUntrustedContent } from '@/lib/prompt-guard';
 
 export const maxDuration = 90;
 export const dynamic = 'force-dynamic';
@@ -51,17 +52,12 @@ async function summarizeWithGroq(
       ? transcript.slice(0, MAX_CHARS) + '\n[Truncated for length]'
       : transcript;
 
-  // Warn the model when only metadata is available
-  const qualityNote = method === 'stub'
-    ? '\n\nNOTE: No transcript is available — only title/metadata. Set all text fields to reflect this limitation. Do not invent content.'
-    : method === 'description'
-    ? '\n\nNOTE: Transcript is derived from the video description, not actual captions. Insights may be limited.'
-    : ''
+  const transcriptLabel = method === 'auto_captions' ? 'Auto-generated captions' : 'Captions';
 
   const raw = await generateCompletion(
-    `Video title: ${title}${qualityNote}\n\nTranscript:\n${truncated}`,
+    `${UNTRUSTED_CONTENT_RULE}\n\nVideo title: ${title}\nTranscript source: ${transcriptLabel}\n\n${wrapUntrustedContent('youtube_transcript', truncated)}`,
     SUMMARIZE_SYSTEM,
-    { model: 'llama-3.3-70b-versatile', maxTokens: 3000, temperature: 0.2 }
+    { maxTokens: 3000, temperature: 0.2 }
   );
   const cleaned = raw.replace(/^```json\s*|^```\s*|```$/gm, '').trim();
   return JSON.parse(cleaned) as Record<string, unknown>;
@@ -69,8 +65,6 @@ async function summarizeWithGroq(
 
 export async function POST(req: NextRequest) {
   try {
-    const rateLimitCheck = checkRateLimit(req, 'api');
-    if (!rateLimitCheck.allowed) return rateLimitCheck.response!;
 
     let body: { url?: string };
     try {
@@ -100,24 +94,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan, requests_used, email')
-      .eq('id', user.id)
-      .single();
-
-    const tier = (profile?.plan ?? 'free') as 'free' | 'pro';
-    const currentUsage = profile?.requests_used ?? 0;
-
-    if (profile?.email !== process.env.ADMIN_EMAIL) {
-      const { checkUsageLimit } = await import('@/lib/usage-limits');
-      const usageCheck = checkUsageLimit(tier, currentUsage);
-      if (!usageCheck.allowed) {
-        return NextResponse.json(
-          { error: 'Monthly limit reached. Upgrade to Pro for more.' },
-          { status: 429 }
-        );
-      }
+    const gate = await reserveUsage(supabase, user.id, 'youtube_analyze', {
+      bypassLimit: isAdminEmail(user.email),
+    });
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error, message: gate.message }, { status: gate.status });
     }
 
     let engineResult;
@@ -145,6 +126,15 @@ export async function POST(req: NextRequest) {
     }
 
     const { transcript, metadata } = engineResult;
+    if (!transcript.text) {
+      return NextResponse.json(
+        {
+          error: 'No transcript available for this video.',
+          hint: 'The video may have captions disabled, be private, or age-restricted.',
+        },
+        { status: 422 }
+      );
+    }
     const title = metadata.title || 'Unknown';
 
     let summary: Record<string, unknown>;
@@ -152,6 +142,7 @@ export async function POST(req: NextRequest) {
       summary = await summarizeWithGroq(transcript.text, title, transcript.method);
     } catch (err: unknown) {
       console.error('[youtube-analyze] Groq error:', err);
+      await releaseUsage(gate.reservation.eventId);
       return NextResponse.json(
         { error: 'AI analysis failed. Please try again.' },
         { status: 500 }
@@ -173,7 +164,7 @@ export async function POST(req: NextRequest) {
     const previewForDb = sanitizeHtml(sanitizePlainText(result.transcript_preview, 20_000));
     const urlForDb = sanitizeYoutubeUrl(trimmedUrl);
 
-    supabase
+    const { error: insertError } = await supabase
       .from('summarizer_history')
       .insert({
         user_id: user.id,
@@ -182,16 +173,8 @@ export async function POST(req: NextRequest) {
         input_text: previewForDb,
         output_text: summaryForDb,
         summary_mode: 'youtube_analysis',
-      })
-      .then(({ error }) => {
-        if (error) console.error('[youtube-analyze] DB insert error:', error.message);
       });
-
-    supabase
-      .rpc('increment_usage', { p_user_id: user.id, p_type: 'summary' })
-      .then(({ error }) => {
-        if (error) console.error('[youtube-analyze] Track usage error:', error.message);
-      });
+    if (insertError) console.error('[youtube-analyze] DB insert error:', insertError.message);
 
     return NextResponse.json(result);
   } catch (err: unknown) {

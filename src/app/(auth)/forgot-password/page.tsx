@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -68,7 +69,7 @@ export default function ForgotPasswordPage() {
       <div className="fp-wrap">
         <div className="fp-card">
           <Link href="/" className="fp-logo">
-            <img
+            <Image
               src="/Clario.png"
               alt=""
               width={26}

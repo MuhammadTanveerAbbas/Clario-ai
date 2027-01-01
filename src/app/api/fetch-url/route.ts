@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Agent } from "undici";
 import { createClient } from "@/lib/supabase/server";
-import { checkRateLimit } from "@/middleware/rate-limit";
 import {
   PUBLIC_URL_ERROR,
   isBlockedAddress,
@@ -52,8 +51,6 @@ function createPinnedDispatcher(url: URL, addresses: PublicAddress[]): Agent {
 
 export async function POST(req: NextRequest) {
   try {
-    const rateLimitCheck = checkRateLimit(req, "api");
-    if (!rateLimitCheck.allowed) return rateLimitCheck.response!;
 
     const supabase = await createClient();
     const {

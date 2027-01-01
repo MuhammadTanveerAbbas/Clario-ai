@@ -18,11 +18,17 @@ function isBlockedIpv4(hostname: string): boolean {
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
     return true;
   }
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
-  if (a === 169 && b === 254) return true;
+  if (a === 169 && b === 254) return true; // link-local + cloud metadata
+  if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true; // IETF + TEST-NET-1
+  if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
+  if (a >= 224) return true; // multicast, reserved, broadcast
   return false;
 }
 
@@ -43,8 +49,11 @@ function isBlockedIpv6(hostname: string): boolean {
   const mapped = mappedIpv4(value);
   if (mapped) return isBlockedIpv4(mapped);
   if (value === "::" || value === "::1") return true;
-  if (/^f[cd]/.test(value)) return true;
-  if (/^fe[89ab]/.test(value)) return true;
+  if (/^f[cd]/.test(value)) return true; // unique local
+  if (/^fe[89ab]/.test(value)) return true; // link local
+  if (/^ff/.test(value)) return true; // multicast
+  if (/^2002:/.test(value)) return true; // 6to4 can embed private IPv4
+  if (/^64:ff9b:/.test(value)) return true; // NAT64 can embed private IPv4
   return false;
 }
 

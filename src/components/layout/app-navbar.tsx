@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { TopbarUserMenu } from "@/components/layout/topbar-user-menu";
@@ -73,7 +74,7 @@ export function AppNavbar() {
 
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <span className="hidden items-center gap-1.5 text-[12px] font-medium text-[var(--ink-3)] sm:flex">
-          <img
+          <Image
             src="/Clario.png"
             alt=""
             width={14}

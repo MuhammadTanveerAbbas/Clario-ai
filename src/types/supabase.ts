@@ -303,35 +303,6 @@ export interface Database {
           updated_at?: string
         }
       }
-      image_prompts: {
-        Row: {
-          id: string
-          user_id: string
-          source_text: string
-          style: string | null
-          platform: string | null
-          prompt_text: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          source_text: string
-          style?: string | null
-          platform?: string | null
-          prompt_text: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          source_text?: string
-          style?: string | null
-          platform?: string | null
-          prompt_text?: string
-          created_at?: string
-        }
-      }
       subscriptions: {
         Row: {
           id: string
@@ -387,32 +358,6 @@ export interface Database {
           processed_at?: string
         }
       }
-      feedback: {
-        Row: {
-          id: string
-          user_id: string | null
-          type: 'bug' | 'feature' | 'general' | 'billing'
-          message: string
-          metadata: Json
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id?: string | null
-          type?: 'bug' | 'feature' | 'general' | 'billing'
-          message: string
-          metadata?: Json
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string | null
-          type?: 'bug' | 'feature' | 'general' | 'billing'
-          message?: string
-          metadata?: Json
-          created_at?: string
-        }
-      }
     }
     Views: {
       dashboard_stats: {
@@ -432,7 +377,7 @@ export interface Database {
       }
     }
     Functions: {
-      increment_usage: {
+      reserve_usage: {
         Args: {
           p_user_id: string
           p_type: string
@@ -442,18 +387,18 @@ export interface Database {
           allowed: boolean
           requests_used: number
           requests_limit: number
+          event_id: string | null
         }
+      }
+      release_usage: {
+        Args: {
+          p_event_id: string
+        }
+        Returns: boolean
       }
       reset_monthly_usage: {
         Args: Record<string, never>
         Returns: undefined
-      }
-      check_rate_limit: {
-        Args: {
-          p_user_id: string
-          p_endpoint: string
-        }
-        Returns: boolean
       }
     }
   }

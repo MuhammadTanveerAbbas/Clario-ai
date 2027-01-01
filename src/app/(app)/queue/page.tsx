@@ -26,6 +26,8 @@ export default function QueuePage() {
   }
 
   useEffect(() => {
+    // Initial load on mount. State is set only after the fetch resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, []);
 

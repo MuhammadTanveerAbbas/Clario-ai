@@ -31,7 +31,8 @@ export async function POST(request: Request) {
     }
 
     const { content, format, filename } = result.data
-    const safeFilename = filename || 'summary'
+    const safeFilename =
+      (filename || 'summary').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'summary'
 
     if (format === 'txt') {
       return new NextResponse(content, {

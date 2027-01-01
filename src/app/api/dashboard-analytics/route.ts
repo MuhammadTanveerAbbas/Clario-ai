@@ -3,6 +3,43 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+// Deterministic label for a day. Fixed locale and UTC so the bucket key used
+// for aggregation is the same key used for the 30 day series.
+function dayKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+const FEATURE_LABELS: Record<string, string> = {
+  summary: "Summary",
+  chat: "Chat",
+  remix: "Remix",
+  brand_voice: "Brand Voice",
+  creator_mode: "Creator Mode",
+  comment: "Comments",
+  repurpose: "Repurpose",
+  toolkit: "Toolkit",
+  youtube_analyze: "YouTube Analysis",
+  transcript: "Transcript",
+  calendar_event: "Calendar",
+  export_markdown: "Export (MD)",
+  export_text: "Export (TXT)",
+  export_pdf: "Export (PDF)",
+  export_notion: "Export (Notion)",
+  export_gdocs: "Export (Docs)",
+  image_prompt: "Image Prompt",
+  schedule: "Schedule",
+  ai_run: "AI Run",
+  subscription: "Subscription",
+  login: "Login",
+  signup: "Signup",
+  onboarding: "Onboarding",
+  limit_reached: "Limit Reached",
+};
+
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -15,9 +52,9 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get last 30 days of usage data
     const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
+    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
 
     const { data: usageData, error: usageError } = await supabase
       .from("usage_tracking")
@@ -27,62 +64,34 @@ export async function GET() {
       .order("created_at", { ascending: true });
 
     if (usageError) {
+      console.error("[dashboard-analytics] usage query failed:", usageError.message);
       return NextResponse.json(
         { error: "Failed to fetch usage data" },
         { status: 500 },
       );
     }
 
-    // Aggregate data by date
     const dailyUsage: Record<string, number> = {};
-    const featureUsage: Record<string, number> = {
-      summary: 0,
-      chat: 0,
-      remix: 0,
-      brand_voice: 0,
-      creator_mode: 0,
-    };
+    const featureUsage: Record<string, number> = {};
 
     usageData?.forEach((record) => {
       const date = new Date(record.created_at);
-      const dateKey = date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      dailyUsage[dateKey] = (dailyUsage[dateKey] || 0) + 1;
-
-      // Normalize type: "summarize" -> "summary"
-      const normalizedType = record.type === "summarize" ? "summary" : record.type;
-      
-      if (normalizedType in featureUsage) {
-        featureUsage[normalizedType as keyof typeof featureUsage]++;
-      }
+      const key = dayKey(date);
+      dailyUsage[key] = (dailyUsage[key] || 0) + 1;
+      featureUsage[record.type] = (featureUsage[record.type] || 0) + 1;
     });
 
-    // Format daily usage for chart - ensure we have all 30 days
     const trendData: Array<{ date: string; usage: number }> = [];
     for (let i = 29; i >= 0; i--) {
       const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dateKey = date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      trendData.push({
-        date: dateKey,
-        usage: dailyUsage[dateKey] || 0,
-      });
+      date.setUTCDate(date.getUTCDate() - i);
+      const key = dayKey(date);
+      trendData.push({ date: key, usage: dailyUsage[key] || 0 });
     }
 
-    // Format feature usage for chart
     const featureData = Object.entries(featureUsage)
-      .map(([name, value]) => ({
-        name:
-          name === "brand_voice"
-            ? "Brand Voice"
-            : name === "creator_mode"
-            ? "Creator Mode"
-            : name.charAt(0).toUpperCase() + name.slice(1),
+      .map(([type, value]) => ({
+        name: FEATURE_LABELS[type] ?? type,
         value,
       }))
       .sort((a, b) => b.value - a.value);
@@ -92,10 +101,10 @@ export async function GET() {
       featureData,
       totalUsage: usageData?.length || 0,
     });
-  } catch (error: any) {
-    console.error("Dashboard analytics error:", error);
+  } catch (error) {
+    console.error("[dashboard-analytics] unexpected error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to fetch analytics" },
+      { error: "Failed to fetch analytics" },
       { status: 500 },
     );
   }

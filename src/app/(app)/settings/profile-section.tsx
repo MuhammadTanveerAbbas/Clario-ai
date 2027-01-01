@@ -26,9 +26,13 @@ export function ProfileSection({
   const { toast } = useToast();
   const supabase = createClient();
 
-  useEffect(() => {
+  // Adjust state when the profile prop changes, without an effect
+  // (https://react.dev/learn/you-might-not-need-an-effect).
+  const [lastProfileName, setLastProfileName] = useState(profile.name);
+  if (profile.name !== lastProfileName) {
+    setLastProfileName(profile.name);
     setName(profile.name);
-  }, [profile.name]);
+  }
 
   const handleUpdateProfile = async (event: React.FormEvent) => {
     event.preventDefault();

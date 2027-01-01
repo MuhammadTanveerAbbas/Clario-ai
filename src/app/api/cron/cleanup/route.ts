@@ -5,9 +5,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
-  const expected = `Bearer ${process.env.CRON_SECRET}`;
+  const cronSecret = process.env.CRON_SECRET;
+  const expected = `Bearer ${cronSecret}`;
 
-  if (!authHeader || authHeader !== expected) {
+  if (!cronSecret || !authHeader || authHeader !== expected) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

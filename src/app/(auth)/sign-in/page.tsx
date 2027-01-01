@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -94,10 +95,15 @@ function SignInForm() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const requestedRedirect =
+    searchParams.get("redirectTo") || searchParams.get("redirect");
   const redirectTo =
-    searchParams.get("redirectTo") ||
-    searchParams.get("redirect") ||
-    "/dashboard";
+    requestedRedirect &&
+    requestedRedirect.startsWith("/") &&
+    !requestedRedirect.startsWith("//") &&
+    !requestedRedirect.startsWith("/\\")
+      ? requestedRedirect
+      : "/dashboard";
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +133,7 @@ function SignInForm() {
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${redirectTo}`,
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       });
     } catch {
@@ -143,7 +149,7 @@ function SignInForm() {
         <div className="auth-left">
           <div className="auth-card">
             <Link href="/" className="auth-logo">
-              <img
+              <Image
                 src="/Clario.png"
                 alt=""
                 width={26}

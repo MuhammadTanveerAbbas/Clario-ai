@@ -35,9 +35,8 @@ const FREE_FEATURES = [
 const PRO_FEATURES = [
   "1,000 AI requests/month",
   "All 10 Remix formats",
-  "Export to Notion / Google Docs",
-  "AI Image Prompt Generator",
   "3 Brand Voices",
+  "Everything in Free",
   "Priority support",
 ];
 
@@ -47,7 +46,7 @@ const FAQ = [
   { q: "What happens at the limit?", a: "You'll see a clear warning at 80% usage. Once the limit is reached, you can still view past outputs but won't be able to run new AI requests until you upgrade or your cycle resets." },
   { q: "When does Free open?", a: "The Free plan is coming soon with 100 AI requests per month and no credit card required. We will email you the moment it opens." },
   { q: "What is the refund window?", a: "Yes  if you're unsatisfied within 14 days of your first charge, contact us for a full refund, no questions asked." },
-  { q: "Which models does Clario use?", a: "We use Groq's Llama 3.3 70B for summarization and Llama 3.1 8B for chat. These are state-of-the-art open models running on Groq's ultra-fast inference infrastructure." },
+  { q: "Which models does Clario use?", a: "Clario runs open models hosted on Groq: GPT-OSS 120B by default, with automatic fallback to another Groq model if one is unavailable. The model is chosen for quality first, speed second." },
 ];
 
 const TABLE_ROWS: [string, string, string][] = [
@@ -56,8 +55,6 @@ const TABLE_ROWS: [string, string, string][] = [
   ["Summary modes", "10", "10"],
   ["Brand Voices", "1", "3"],
   ["Remix formats", "3", "All 10"],
-  ["Export to Notion / Google Docs", "", "✓"],
-  ["AI Image Prompt Generator", "", "✓"],
   ["Priority support", "", "✓"],
   ["Early access to features", "", "✓"],
 ];
@@ -79,11 +76,20 @@ export default function PricingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: "pro", billing: annual ? "annual" : "monthly" }),
       });
-      const { url } = await res.json();
-      if (url) window.location.href = url;
-      else router.push("/sign-up?plan=pro");
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (res.status === 401) {
+        router.push("/sign-up?plan=pro");
+        return;
+      }
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      console.error("[pricing] checkout failed:", data.error || res.status);
+      alert(data.error || "Could not start checkout. Try again from Settings.");
     } catch {
-      router.push("/sign-up?plan=pro");
+      console.error("[pricing] checkout network error");
+      alert("Could not start checkout. Check your connection and try again.");
     } finally {
       setLoadingPlan(null);
     }
@@ -249,6 +255,20 @@ export default function PricingPage() {
           {FAQ.map((item, i) => (
             <FaqItem key={i} q={item.q} a={item.a} />
           ))}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: FAQ.map((item) => ({
+                  "@type": "Question",
+                  name: item.q,
+                  acceptedAnswer: { "@type": "Answer", text: item.a },
+                })),
+              }),
+            }}
+          />
         </div>
       </section>
 

@@ -29,7 +29,6 @@ interface UserProfile {
   full_name?: string;
   avatar_url?: string;
   plan: "free" | "pro";
-  subscription_tier?: "free" | "pro" | "enterprise";
   subscription_status?: "active" | "inactive" | "canceled";
   current_period_end?: string;
   stripe_customer_id?: string;
@@ -154,20 +153,26 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!authUser) {
-      setLoading(false);
-      return;
-    }
+    if (!authUser) return; // app routes redirect unauthenticated users
     (async () => {
       setLoading(true);
       try {
         const { data } = await supabase
           .from("profiles")
           .select(
-            "id, full_name, avatar_url, subscription_tier, subscription_status, current_period_end, stripe_customer_id, requests_used_this_month, created_at"
+            "id, full_name, avatar_url, plan, subscription_status, stripe_customer_id, requests_used, requests_reset_at, created_at"
           )
           .eq("id", authUser.id)
           .single();
+
+        const { data: subscription } = await supabase
+          .from("subscriptions")
+          .select("current_period_end, status")
+          .eq("user_id", authUser.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
         setProfile({
           id: authUser.id,
           email: authUser.email || "",
@@ -176,12 +181,9 @@ export default function SettingsPage() {
             authUser.user_metadata?.name ||
             authUser.user_metadata?.full_name ||
             "",
-          plan: (data?.subscription_tier === "pro" ? "pro" : "free") as
-            | "free"
-            | "pro",
-          subscription_tier: data?.subscription_tier || "free",
+          plan: data?.plan === "pro" ? "pro" : "free",
           subscription_status: data?.subscription_status || "inactive",
-          current_period_end: data?.current_period_end,
+          current_period_end: subscription?.current_period_end,
           stripe_customer_id: data?.stripe_customer_id,
         });
       } catch (error) {
@@ -194,7 +196,6 @@ export default function SettingsPage() {
             authUser.user_metadata?.full_name ||
             "",
           plan: "free",
-          subscription_tier: "free",
           subscription_status: "inactive",
         });
       } finally {
@@ -309,8 +310,7 @@ export default function SettingsPage() {
                   profile={
                     profile
                       ? {
-                          subscription_tier:
-                            profile.subscription_tier || "free",
+                          plan: profile.plan,
                           subscription_status: (profile.subscription_status ||
                             "inactive") as "active" | "inactive" | "canceled",
                           current_period_end: profile.current_period_end,

@@ -89,7 +89,7 @@ export function PrivacySection() {
       window.location.href = "/";
     } catch (error) {
       console.error("[Privacy] Failed to delete account:", error);
-      alert("Failed to delete account. Please contact support at support@clario.ai.");
+      alert("Failed to delete account. Please contact support at muhammadtanveerabbas.contact@gmail.com.");
     } finally {
       setDeleting(false);
     }

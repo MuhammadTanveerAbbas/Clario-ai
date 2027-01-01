@@ -31,7 +31,7 @@ export default function TermsPage() {
 
         <div className="legal-section">
           <h2 className="legal-h2">2. Your Account</h2>
-          <p className="legal-p">You must provide accurate information when creating your account. You are responsible for maintaining the security of your password and all activity under your account. Notify us immediately at <a href="mailto:security@clario.ai" className="legal-a">security@clario.ai</a> if you suspect unauthorized access.</p>
+          <p className="legal-p">You must provide accurate information when creating your account. You are responsible for maintaining the security of your password and all activity under your account. Notify us immediately at <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a> if you suspect unauthorized access.</p>
           <p className="legal-p">You must be at least 16 years old to use Clario.</p>
         </div>
 
@@ -63,7 +63,7 @@ export default function TermsPage() {
           <h2 className="legal-h2">6. Subscription and Billing</h2>
           <p className="legal-p">Free accounts are subject to usage limits as described on the pricing page. Pro subscriptions are billed monthly or annually via Stripe. Prices may change with 30 days&apos; notice.</p>
           <p className="legal-p">You may cancel your subscription at any time. Cancellations take effect at the end of the current billing period  you retain Pro access until then.</p>
-          <p className="legal-p">We offer a 14-day money-back guarantee on your first Pro payment. Contact <a href="mailto:support@clario.ai" className="legal-a">support@clario.ai</a>.</p>
+          <p className="legal-p">We offer a 14-day money-back guarantee on your first Pro payment. Contact <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a>.</p>
         </div>
 
         <div className="legal-section">
@@ -88,7 +88,7 @@ export default function TermsPage() {
 
         <div className="legal-section">
           <h2 className="legal-h2">11. Contact</h2>
-          <p className="legal-p">Questions about these terms? Email <a href="mailto:legal@clario.ai" className="legal-a">legal@clario.ai</a>.</p>
+          <p className="legal-p">Questions about these terms? Email <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a>.</p>
         </div>
       </div>
     </>

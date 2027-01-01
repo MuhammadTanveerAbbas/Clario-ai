@@ -117,8 +117,10 @@ export default function BrandVoicePage() {
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
   const [form, setForm] = useState({
     name: "",
+    examples: "",
     tone: "",
     vocabulary: "",
     personality: "",
@@ -157,10 +159,9 @@ export default function BrandVoicePage() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!authUser) {
-      setLoading(false);
-      return;
-    }
+    if (!authUser) return; // app routes redirect unauthenticated users
+    // Initial load on mount. State is set only around the fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadVoices();
   }, [authUser, authLoading, loadVoices]);
 
@@ -168,6 +169,7 @@ export default function BrandVoicePage() {
     setEditingVoice(null);
     setForm({
       name: "",
+      examples: "",
       tone: "",
       vocabulary: "",
       personality: "",
@@ -180,6 +182,7 @@ export default function BrandVoicePage() {
     setEditingVoice(voice);
     setForm({
       name: voice.name,
+      examples: voice.examples || "",
       tone: voice.tone || "",
       vocabulary: voice.vocabulary || "",
       personality: voice.personality || "",
@@ -188,9 +191,42 @@ export default function BrandVoicePage() {
     setModalOpen(true);
   };
 
+  const handleAnalyze = async () => {
+    if (form.examples.trim().length < 50) {
+      addToast("Paste at least 50 characters of your writing first", "error");
+      return;
+    }
+    setAnalyzing(true);
+    try {
+      const res = await fetch("/api/brand-voice/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ examples: form.examples.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Analysis failed");
+      setForm((prev) => ({
+        ...prev,
+        tone: data.analysis.tone || prev.tone,
+        vocabulary: data.analysis.vocabulary || prev.vocabulary,
+        personality: data.analysis.personality || prev.personality,
+        description: data.analysis.description || prev.description,
+      }));
+      addToast("Voice analyzed. Review the fields and save.", "success");
+    } catch (err: unknown) {
+      addToast(err instanceof Error ? err.message : "Analysis failed", "error");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!form.name.trim()) {
       addToast("Voice name is required", "error");
+      return;
+    }
+    if (!form.examples.trim()) {
+      addToast("Add a writing sample so the voice has something to learn from", "error");
       return;
     }
     setSaving(true);
@@ -200,6 +236,7 @@ export default function BrandVoicePage() {
           .from("brand_voices")
           .update({
             name: form.name,
+            examples: form.examples,
             tone: form.tone,
             vocabulary: form.vocabulary,
             personality: form.personality,
@@ -212,11 +249,11 @@ export default function BrandVoicePage() {
         const { error } = await supabase.from("brand_voices").insert({
           user_id: authUser?.id,
           name: form.name,
+          examples: form.examples,
           tone: form.tone,
           vocabulary: form.vocabulary,
           personality: form.personality,
           description: form.description,
-          examples: form.description,
           is_active: false,
         });
         if (error) throw error;
@@ -225,7 +262,13 @@ export default function BrandVoicePage() {
       setModalOpen(false);
       loadVoices();
     } catch (err: unknown) {
-      addToast(err instanceof Error ? err.message : "Failed to save", "error");
+      const raw = err instanceof Error ? err.message : "Failed to save";
+      addToast(
+        /limit reached/i.test(raw)
+          ? "Voice limit reached on your plan. Delete a voice or upgrade to Pro."
+          : raw,
+        "error"
+      );
     } finally {
       setSaving(false);
     }
@@ -474,6 +517,36 @@ export default function BrandVoicePage() {
             </div>
 
             <div className="space-y-4">
+              <div>
+                <Label htmlFor="voice-examples">
+                  Writing samples
+                  <span className="text-[var(--brand)]"> *</span>
+                </Label>
+                <Textarea
+                  id="voice-examples"
+                  value={form.examples}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, examples: event.target.value }))
+                  }
+                  placeholder="Paste 2-3 paragraphs you wrote: an email, a post, a doc. Clario learns your voice from this."
+                  rows={4}
+                  className="mt-1.5"
+                />
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <p className="text-[11.5px] text-[var(--ink-3)]">
+                    Analysis uses one AI request from your plan.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleAnalyze}
+                    disabled={analyzing || form.examples.trim().length < 50}
+                  >
+                    {analyzing ? "Analyzing..." : "Analyze samples"}
+                  </Button>
+                </div>
+              </div>
+
               {FORM_FIELDS.map((field) => (
                 <div key={field.key}>
                   <Label htmlFor={`voice-${field.key}`}>

@@ -377,7 +377,7 @@ export default function SummarizerPage() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [userProfile, setUserProfile] = useState<{
     full_name?: string;
-    subscription_tier?: string;
+    plan?: string;
   } | null>(null);
 
   const addToast = useCallback(
@@ -400,7 +400,7 @@ export default function SummarizerPage() {
     if (!authUser) return;
     supabase
       .from("profiles")
-      .select("full_name, subscription_tier")
+      .select("full_name, plan")
       .eq("id", authUser.id)
       .single()
       .then(({ data }) => {
@@ -468,26 +468,64 @@ export default function SummarizerPage() {
           body: JSON.stringify({ url: ytUrl }),
         });
         const ytData = await ytRes.json();
-        if (!ytRes.ok) {
+
+        if (!ytRes.ok && ytRes.status !== 422) {
           throw new Error(
             ytData.error || ytData.hint || "Failed to fetch transcript",
           );
         }
-        if (!ytData.transcript || ytData.transcript.length < 50) {
-          throw new Error("Could not extract enough transcript from this video. Try a video with captions enabled.");
-        }
-        finalText = ytData.transcript;
-        finalYoutubeUrl = ytData.videoUrl || ytUrl;
-        sourceTitle = ytData.title || "";
-        if (ytData.title || ytData.author) {
-          setVideoMeta({
-            title: ytData.title || "",
-            author: ytData.author || "",
-            thumbnail: ytData.thumbnail || "",
+
+        if (!ytRes.ok) {
+          // No captions available. Queue real audio transcription instead of
+          // summarizing a fabricated transcript.
+          setLoadingMsg("Queuing audio transcription...");
+          const enqueueRes = await fetch("/api/transcription", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: ytUrl }),
           });
-          setOutputTitle(ytData.title || ytUrl);
+          const enqueueData = await enqueueRes.json();
+          if (!enqueueRes.ok && enqueueRes.status !== 202) {
+            throw new Error(enqueueData.error || "Could not queue transcription");
+          }
+
+          let transcript: string | undefined = enqueueData.transcript;
+          const jobId: string | undefined = enqueueData.jobId;
+          const deadline = Date.now() + 5 * 60 * 1000;
+          while (!transcript && jobId && Date.now() < deadline) {
+            setLoadingMsg("Transcribing audio, this can take a few minutes...");
+            await new Promise((resolve) => setTimeout(resolve, 5000));
+            const statusRes = await fetch(`/api/transcription?jobId=${jobId}`);
+            const statusData = await statusRes.json();
+            if (statusData.status === "completed") transcript = statusData.transcript;
+            else if (statusData.status === "failed") {
+              throw new Error(statusData.error || "Transcription failed");
+            }
+          }
+          if (!transcript) {
+            throw new Error("Transcription is still running. Try again in a few minutes.");
+          }
+          finalText = transcript;
+          finalYoutubeUrl = ytData.videoUrl || ytUrl;
+          sourceTitle = ytData.title || "";
+          setOutputTitle(sourceTitle || ytUrl);
         } else {
-          setOutputTitle(ytUrl);
+          if (!ytData.transcript || ytData.transcript.length < 50) {
+            throw new Error("Could not extract enough transcript from this video. Try a video with captions enabled.");
+          }
+          finalText = ytData.transcript;
+          finalYoutubeUrl = ytData.videoUrl || ytUrl;
+          sourceTitle = ytData.title || "";
+          if (ytData.title || ytData.author) {
+            setVideoMeta({
+              title: ytData.title || "",
+              author: ytData.author || "",
+              thumbnail: ytData.thumbnail || "",
+            });
+            setOutputTitle(ytData.title || ytUrl);
+          } else {
+            setOutputTitle(ytUrl);
+          }
         }
       } else if (tab === "url") {
         setLoadingMsg("Fetching page content...");

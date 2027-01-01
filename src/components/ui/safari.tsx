@@ -1,3 +1,4 @@
+import Image from "next/image"
 import type { HTMLAttributes } from "react"
 
 const SAFARI_WIDTH = 1203
@@ -76,10 +77,13 @@ export function Safari({
             borderRadius: "0 0 11px 11px",
           }}
         >
-          <img
+          <Image
             src={imageSrc}
             alt=""
-            className="block size-full object-cover object-top"
+            fill
+            unoptimized
+            sizes="(max-width: 768px) 100vw, 1200px"
+            className="object-cover object-top"
           />
         </div>
       )}

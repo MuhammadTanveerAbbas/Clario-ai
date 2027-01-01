@@ -74,7 +74,7 @@ export default function PrivacyPage() {
         <div className="legal-section">
           <h2 className="legal-h2">5. Your Rights</h2>
           <p className="legal-p">Depending on your location, you may have the right to access, correct, delete, or export your data, and opt out of non-essential analytics.</p>
-          <p className="legal-p">To exercise any of these rights, email <a href="mailto:privacy@clario.ai" className="legal-a">privacy@clario.ai</a>. We respond within 30 days.</p>
+          <p className="legal-p">To exercise any of these rights, email <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a>. We respond within 30 days.</p>
         </div>
 
         <div className="legal-section">
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
 
         <div className="legal-section">
           <h2 className="legal-h2">8. Contact</h2>
-          <p className="legal-p">Questions? Email <a href="mailto:privacy@clario.ai" className="legal-a">privacy@clario.ai</a> or write to: Clario AI Ltd., [Address on file].</p>
+          <p className="legal-p">Questions? Email <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a> or write to: Muhammad Tanveer Abbas (Clario).</p>
         </div>
       </div>
     </>

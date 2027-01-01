@@ -64,10 +64,29 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse
   }
 
-  const publicPaths = ['/', '/sign-in', '/sign-up', '/pricing', '/privacy', '/terms', '/forgot-password']
-  const isPublicPath = publicPaths.includes(request.nextUrl.pathname) ||
-    request.nextUrl.pathname.startsWith('/api') ||
-    request.nextUrl.pathname.startsWith('/auth')
+  const protectedPrefixes = [
+    '/admin',
+    '/ai-memory',
+    '/brand-voice',
+    '/calendar',
+    '/chat',
+    '/comments',
+    '/dashboard',
+    '/downloader',
+    '/history',
+    '/queue',
+    '/remix',
+    '/repurpose',
+    '/settings',
+    '/summarizer',
+    '/templates',
+    '/toolkit',
+  ]
+  const isProtectedPath = protectedPrefixes.some(
+    (prefix) =>
+      request.nextUrl.pathname === prefix ||
+      request.nextUrl.pathname.startsWith(`${prefix}/`)
+  )
 
   // Logged-in user visiting public/auth pages ➜ redirect to dashboard
   if (user && (
@@ -80,8 +99,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Unauthenticated user visiting protected pages ➜ redirect to sign-in
-  if (!user && !isPublicPath) {
+  // Unauthenticated user visiting protected pages ➜ redirect to sign-in.
+  // Unknown paths fall through so Next.js can render the 404 page.
+  if (!user && isProtectedPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
     url.searchParams.set('redirect', request.nextUrl.pathname)

@@ -6,8 +6,14 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 
 interface BillingData {
-  subscription_tier: "free" | "pro" | "enterprise";
-  subscription_status: "active" | "inactive" | "canceled";
+  plan: "free" | "pro";
+  subscription_status:
+    | "active"
+    | "inactive"
+    | "canceled"
+    | "past_due"
+    | "trialing"
+    | "unpaid";
   current_period_end?: string;
   stripe_customer_id?: string;
 }
@@ -19,7 +25,6 @@ interface BillingSectionProps {
 const PLANS = {
   free: { requests: 100, label: "Free plan" },
   pro: { requests: 1000, label: "Pro plan" },
-  enterprise: { requests: 1000, label: "Enterprise" },
 };
 
 export function BillingSection({ profile }: BillingSectionProps) {
@@ -27,13 +32,13 @@ export function BillingSection({ profile }: BillingSectionProps) {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const { toast } = useToast();
 
-  const tier = (profile?.subscription_tier || "free") as
-    | "free"
-    | "pro"
-    | "enterprise";
+  const tier = profile?.plan === "pro" ? "pro" : "free";
   const plan = PLANS[tier];
   const isPaid = tier !== "free";
-  const isActive = profile?.subscription_status === "active";
+  const isActive =
+    profile?.subscription_status === "active" ||
+    profile?.subscription_status === "trialing" ||
+    profile?.subscription_status === "past_due";
 
   const nextBillingDate = profile?.current_period_end
     ? new Date(profile.current_period_end).toLocaleDateString("en-US", {

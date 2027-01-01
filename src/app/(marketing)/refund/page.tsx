@@ -41,7 +41,7 @@ export default function RefundPage() {
 
         <div className="legal-section">
           <h2 className="legal-h2">3. How to Request a Refund</h2>
-          <p className="legal-p"><strong>3.1 Contact Support:</strong> Email <a href="mailto:support@clario.ai" className="legal-a">support@clario.ai</a> with your request and reason for refund.</p>
+          <p className="legal-p"><strong>3.1 Contact Support:</strong> Email <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a> with your request and reason for refund.</p>
           <p className="legal-p"><strong>3.2 Provide Details:</strong> Include your account email and order/transaction ID.</p>
           <p className="legal-p"><strong>3.3 Processing Time:</strong> Refunds are processed within 5 to 10 business days after approval.</p>
           <p className="legal-p"><strong>3.4 Refund Method:</strong> Refunds are issued to the original payment method used for purchase via Stripe.</p>
@@ -80,7 +80,7 @@ export default function RefundPage() {
         <div className="legal-section">
           <h2 className="legal-h2">8. Contact Us</h2>
           <p className="legal-p"><strong>Service Provider:</strong> Muhammad Tanveer Abbas</p>
-          <p className="legal-p">For refund requests or billing questions: <a href="mailto:support@clario.ai" className="legal-a">support@clario.ai</a> (response within 24 hours).</p>
+          <p className="legal-p">For refund requests or billing questions: <a href="mailto:muhammadtanveerabbas.contact@gmail.com" className="legal-a">muhammadtanveerabbas.contact@gmail.com</a> (response within 24 hours).</p>
           <p className="legal-p"><strong>Payment Processor:</strong> Stripe <a href="https://support.stripe.com" className="legal-a" target="_blank" rel="noopener noreferrer">support.stripe.com</a></p>
         </div>
 

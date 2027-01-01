@@ -1,7 +1,7 @@
 {
   "name": "Clario - AI Content Repurposing Tool",
   "short_name": "Clario",
-  "description": "Turn 1 piece of content into 10 formats instantly. AI-powered for YouTubers, podcasters, and bloggers.",
+  "description": "AI content workspace for creators and teams",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0a09",

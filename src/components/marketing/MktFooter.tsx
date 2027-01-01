@@ -21,9 +21,9 @@ const PRODUCT_LINKS = [
 
 const COMPANY_LINKS = [
   {
-    href: "https://muhammadtanveerabbas.vercel.app",
+    href: "/about",
     label: "About",
-    external: true,
+    external: false,
     icon: Globe,
   },
   {
@@ -177,14 +177,13 @@ export function MktFooter() {
             © {new Date().getFullYear()} Clario. All rights reserved.
           </p>
           <p className="m-0 text-xs text-body-muted">
-            Made by{" "}
             <a
               href="https://muhammadtanveerabbas.vercel.app"
               target="_blank"
               rel="noopener noreferrer"
               className="font-normal text-ink-2 no-underline transition-colors hover:text-ink"
             >
-              Muhammad Tanveer Abbas
+              Built by Tanveer
             </a>
           </p>
         </div>

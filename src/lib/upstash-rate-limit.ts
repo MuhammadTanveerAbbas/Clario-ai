@@ -1,3 +1,10 @@
+/**
+ * The single rate limiter entry point.
+ *
+ * Called once from `middleware.ts`, so every request is limited in one place.
+ * Uses Upstash Redis (shared across serverless instances) when configured,
+ * and falls back to the in-process limiter otherwise.
+ */
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
 import { NextResponse } from 'next/server'

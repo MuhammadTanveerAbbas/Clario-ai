@@ -24,18 +24,6 @@ interface BrandVoice {
   is_active: boolean;
 }
 
-function formatBrandVoice(voice: BrandVoice): string {
-  return [
-    `Name: ${voice.name}`,
-    voice.tone && `Tone: ${voice.tone}`,
-    voice.vocabulary && `Vocabulary: ${voice.vocabulary}`,
-    voice.personality && `Personality: ${voice.personality}`,
-    voice.description && `Description: ${voice.description}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
 const NAV_ITEMS: {
   label: string;
   href: string;
@@ -296,7 +284,7 @@ export default function RemixPage() {
 
   const [content, setContent] = useState("");
   const [selectedFormats, setSelectedFormats] = useState<Set<string>>(
-    new Set(FORMATS.map((f) => f.id)),
+    new Set(FORMATS.slice(0, 3).map((f) => f.id)),
   );
   const [outputs, setOutputs] = useState<Record<string, string>>({});
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -307,9 +295,12 @@ export default function RemixPage() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [userProfile, setUserProfile] = useState<{
     full_name?: string;
-    subscription_tier?: string;
+    plan?: string;
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Free plan: 3 formats per run. Pro: all 10. Admins get Pro server-side.
+  const formatLimit = userProfile?.plan === "pro" ? FORMATS.length : 3;
 
   const addToast = useCallback(
     (message: string, type: Toast["type"] = "info") => {
@@ -331,11 +322,24 @@ export default function RemixPage() {
     if (!authUser) return;
     supabase
       .from("profiles")
-      .select("full_name, subscription_tier")
+      .select("full_name, plan")
       .eq("id", authUser.id)
       .single()
       .then(({ data }) => {
-        if (data) setUserProfile(data);
+        if (data) {
+          setUserProfile(data);
+          // Keep the default selection inside the plan limit.
+          if (data.plan !== "pro") {
+            setSelectedFormats((prev) => {
+              const next = new Set(
+                FORMATS.filter((f) => prev.has(f.id))
+                  .slice(0, 3)
+                  .map((f) => f.id),
+              );
+              return next.size ? next : new Set(FORMATS.slice(0, 3).map((f) => f.id));
+            });
+          }
+        }
       });
     supabase
       .from("brand_voices")
@@ -351,9 +355,19 @@ export default function RemixPage() {
   }, [authUser, supabase]);
 
   const toggleFormat = (id: string) => {
+    if (!selectedFormats.has(id) && selectedFormats.size >= formatLimit) {
+      addToast(
+        formatLimit === FORMATS.length
+          ? "All formats are already selected"
+          : `Free plan allows ${formatLimit} formats per run. Upgrade for all ${FORMATS.length}.`,
+        "info",
+      );
+      return;
+    }
     setSelectedFormats((prev) => {
       const n = new Set(prev);
-      n.has(id) ? n.delete(id) : n.add(id);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
       return n;
     });
   };
@@ -372,7 +386,6 @@ export default function RemixPage() {
         body: JSON.stringify({
           content: content.trim(),
           formats: Array.from(selectedFormats),
-          ...(activeBrandVoice && { brandVoice: formatBrandVoice(activeBrandVoice) }),
         }),
       });
       if (!res.ok) {
@@ -503,11 +516,19 @@ export default function RemixPage() {
                     >
                       <div style={{ display: "flex", gap: 12 }}>
                         <button
-                          onClick={() =>
+                          onClick={() => {
                             setSelectedFormats(
-                              new Set(FORMATS.map((f) => f.id)),
-                            )
-                          }
+                              new Set(
+                                FORMATS.slice(0, formatLimit).map((f) => f.id),
+                              ),
+                            );
+                            if (formatLimit < FORMATS.length) {
+                              addToast(
+                                `Selected ${formatLimit} formats (Free plan limit)`,
+                                "info",
+                              );
+                            }
+                          }}
                           style={{
                             background: "var(--bg3)",
                             border: "1px solid hsl(var(--border))",
@@ -567,7 +588,7 @@ export default function RemixPage() {
                         <span
                           style={{ fontSize: ".72rem", color: "var(--text3)" }}
                         >
-                          {selectedFormats.size} formats selected
+                          {selectedFormats.size}/{formatLimit} formats selected
                         </span>
                         <button
                           onClick={handleGenerate}
@@ -618,6 +639,25 @@ export default function RemixPage() {
                     }}
                   >
                     Formats
+                    {formatLimit < FORMATS.length && (
+                      <span
+                        style={{
+                          marginLeft: 10,
+                          fontWeight: 500,
+                          textTransform: "none",
+                          letterSpacing: 0,
+                          color: "var(--text3)",
+                        }}
+                      >
+                        Free plan: pick {formatLimit} per run ·{" "}
+                        <a
+                          href="/pricing"
+                          style={{ color: "hsl(var(--accent))", textDecoration: "none" }}
+                        >
+                          Upgrade for all {FORMATS.length}
+                        </a>
+                      </span>
+                    )}
                   </p>
                   <div className="format-grid">
                     {FORMATS.map((f) => {

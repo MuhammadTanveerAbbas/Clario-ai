@@ -25,13 +25,15 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://clario-hub.vercel.app"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://clario-hub.vercel.app"
+  ),
   title: {
     default: "Clario - AI Content Repurposing Tool for Creators",
     template: "%s | Clario",
   },
   description:
-    "Turn 1 video into 10 ready to publish posts with AI. Summarize, remix for any platform, chat, and write in your brand voice. Built for creators and teams.",
+    "AI content workspace for creators and teams. Summarize, remix for any platform, chat, and write in your brand voice.",
   keywords: [
     "content repurposing",
     "AI content creator",
@@ -74,38 +76,22 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://clario-hub.vercel.app/",
+    url: "/",
     siteName: "Clario",
-    title: "Clario - Turn 1 Video into 10 Pieces of Content",
+    title: "Clario - AI content workspace for creators and teams",
     description:
-      "Turn 1 video into 10 ready to publish posts with AI. Summarize, remix for any platform, chat, and write in your brand voice. Built for creators and teams.",
-    images: [
-      {
-        url: "https://clario-hub.vercel.app/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Clario - AI Content Repurposing Tool for Creators",
-      },
-    ],
+      "AI content workspace for creators and teams. Summarize, remix for any platform, chat, and write in your brand voice.",
   },
   twitter: {
     card: "summary_large_image",
     site: "@m_tanveerabbas",
     creator: "@m_tanveerabbas",
-    title: "Clario - Turn 1 Video into 10 Pieces of Content",
+    title: "Clario - AI content workspace for creators and teams",
     description:
-      "Turn 1 video into 10 ready to publish posts with AI. Summarize, remix for any platform, chat, and write in your brand voice. Built for creators and teams.",
-    images: [
-      {
-        url: "https://clario-hub.vercel.app/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Clario - AI Content Repurposing Tool for Creators",
-      },
-    ],
+      "AI content workspace for creators and teams. Summarize, remix for any platform, chat, and write in your brand voice.",
   },
   alternates: {
-    canonical: "https://clario-hub.vercel.app",
+    canonical: "/",
   },
 };
 
@@ -125,7 +111,12 @@ const jsonLd = {
       url: "https://clario-hub.vercel.app/",
       logo: "https://clario-hub.vercel.app/Clario.png",
       email: "muhammadtanveerabbas.contact@gmail.com",
-      sameAs: ["https://x.com/m_tanveerabbas"],
+      sameAs: [
+        "https://x.com/m_tanveerabbas",
+        "https://github.com/muhammadtanveerabbas",
+        "https://linkedin.com/in/muhammadtanveerabbas",
+        "https://muhammadtanveerabbas.vercel.app",
+      ],
     },
     {
       "@type": "WebSite",
@@ -137,24 +128,27 @@ const jsonLd = {
     },
     {
       "@type": "SoftwareApplication",
+      "@id": "https://clario-hub.vercel.app/#software",
       name: "Clario",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: "https://clario-hub.vercel.app/",
-      description:
-        "AI content workspace for summarizing, remixing, chatting, and managing brand voice.",
+      description: "AI content workspace for creators and teams",
+      publisher: { "@id": "https://clario-hub.vercel.app/#organization" },
       offers: [
         {
           "@type": "Offer",
-          name: "Free",
-          price: "0",
+          name: "Pro monthly",
+          price: "19",
           priceCurrency: "USD",
+          url: "https://clario-hub.vercel.app/pricing",
         },
         {
           "@type": "Offer",
-          name: "Pro",
-          price: "19",
+          name: "Pro annual",
+          price: "180",
           priceCurrency: "USD",
+          url: "https://clario-hub.vercel.app/pricing",
         },
       ],
     },

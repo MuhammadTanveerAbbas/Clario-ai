@@ -1,6 +1,10 @@
 /**
  * In-process rate limiter fallback.
- * Used by API routes and as fallback when Upstash Redis is not configured.
+ *
+ * Internal: routes must not import this directly. The single entry point is
+ * `checkRateLimit` in `@/lib/upstash-rate-limit`, called once from
+ * `middleware.ts`. That facade uses Upstash Redis when configured and falls
+ * back to this in-memory limiter otherwise.
  */
 
 import { NextResponse } from 'next/server';

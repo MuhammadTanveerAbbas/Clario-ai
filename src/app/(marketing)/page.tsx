@@ -10,12 +10,13 @@ import {
   Mic,
   MessageCircle,
   RefreshCw,
-  Youtube,
+  Video,
   Brain,
   History,
   Check,
   Copy,
   ArrowRight,
+  Download,
   Layers,
   Play,
   Tag,
@@ -139,8 +140,8 @@ export default function LandingPage() {
       t: "Comment Generator",
       d: "Draft thoughtful, on-brand replies for X and LinkedIn conversations.",
       Icon: MessageCircle,
-      color: "#7c3aed",
-      bg: "#f5f3ff",
+      color: "#0f766e",
+      bg: "#f0fdfa",
     },
     {
       t: "Repurpose",
@@ -152,7 +153,7 @@ export default function LandingPage() {
     {
       t: "YouTube Summarizer",
       d: "Extract key points, chapters, and quotes directly from video transcripts.",
-      Icon: Youtube,
+      Icon: Video,
       color: "#dc2626",
       bg: "#fef2f2",
     },
@@ -164,8 +165,15 @@ export default function LandingPage() {
       bg: "#f0fdf4",
     },
     {
+      t: "Downloader",
+      d: "Save any public video, audio, image or PDF link. Files stream to you and are never stored.",
+      Icon: Download,
+      color: "#2563eb",
+      bg: "#eff6ff",
+    },
+    {
       t: "History",
-      d: "Search, revisit, and export every past summary, remix, and chat.",
+      d: "One feed of every summary, remix, chat, comment and download.",
       Icon: History,
       color: "#57534e",
       bg: "#f5f5f4",
@@ -617,7 +625,7 @@ export default function LandingPage() {
           <div className="sec-h">
             <span className="sec-badge"><Tag size={13} aria-hidden="true" /> Transparent Pricing</span>
             <h2 className="s-title">Simple, <span>honest</span> pricing.</h2>
-            <p className="s-sub">Free and Pro plans are opening soon.</p>
+            <p className="s-sub">Free opens soon. Pro is live today.</p>
           </div>
           <div className="p-grid">
             <div className="p-card">
@@ -633,16 +641,16 @@ export default function LandingPage() {
               <button className="btn-pf" disabled>Available soon</button>
             </div>
             <div className="p-card feat">
-              <div className="p-badge">COMING SOON</div>
+              <div className="p-badge">LIVE</div>
               <div className="p-plan">Pro</div>
               <div className="p-price">$19<sub>/mo</sub></div>
               <p className="p-desc">For daily content work.</p>
               <ul className="p-list">
-                {["1,000 AI requests/month","All 10 Remix formats","Export to Notion / Google Docs","AI Image Prompt Generator","3 Brand Voices","Priority support"].map(item => (
+                {["1,000 AI requests/month","All 10 Remix formats","3 Brand Voices","Everything in Free","Priority support"].map(item => (
                   <li key={item} className="p-item"><span className="p-ck">✓</span>{item}</li>
                 ))}
               </ul>
-              <button className="btn-pf" disabled>Available soon</button>
+              <button className="btn-pf" onClick={() => window.location.href="/pricing"}>Upgrade to Pro</button>
             </div>
           </div>
           <p className="p-note">One summary or chat message counts as one request.</p>
@@ -663,7 +671,7 @@ export default function LandingPage() {
               </button>
               <button className="fin-btn" onClick={() => window.location.href="/pricing"}>See pricing</button>
             </div>
-            <p className="fin-note">Plans opening soon. Sign up for early access.</p>
+            <p className="fin-note">Pro is live. Free opens soon.</p>
           </div>
         </div>
       </section>

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/middleware/rate-limit';
-import { checkUsageLimit } from '@/lib/usage-limits';
 import { generateWithFallback } from '@/lib/ai-fallback';
+import { isAdminEmail, releaseUsage, reserveUsage } from '@/lib/usage-gate';
+import { UNTRUSTED_CONTENT_RULE, wrapUntrustedContent } from '@/lib/prompt-guard';
+import { getPlanLimits, normalizeTier } from '@/config/plans';
 import { z } from 'zod';
 
 export const maxDuration = 90;
@@ -11,7 +12,6 @@ export const dynamic = 'force-dynamic';
 const RemixSchema = z.object({
   content: z.string().min(50, 'Content must be at least 50 characters').max(20000, 'Content too long'),
   formats: z.array(z.string()).optional(), // optional: remix only selected formats
-  brandVoice: z.string().optional(),
 })
 
 const REMIX_PROMPTS: Record<string, string> = {
@@ -346,10 +346,6 @@ Body: [2-3 sentences expanding on it]
 
 export async function POST(request: NextRequest) {
   try {
-    const rateLimitCheck = checkRateLimit(request as any, 'api');
-    if (!rateLimitCheck.allowed) {
-      return rateLimitCheck.response!;
-    }
 
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -369,38 +365,69 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid input', details: parsed.error.issues }, { status: 400 });
     }
 
-    const { content, formats, brandVoice } = parsed.data;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('plan, requests_used, email')
-      .eq('id', user.id)
-      .single()
-
-    const tier = (profile?.plan || 'free') as 'free' | 'pro'
-    const currentUsage = profile?.requests_used || 0
-
-    if (profile?.email !== process.env.ADMIN_EMAIL) {
-      const usageCheck = checkUsageLimit(tier, currentUsage)
-      if (!usageCheck.allowed) {
-        return NextResponse.json({
-          error: 'Usage limit reached',
-          message: `You've used all ${usageCheck.limit} requests on your ${tier} plan. Upgrade to continue.`,
-        }, { status: 403 })
-      }
-    }
+    const { content, formats } = parsed.data;
 
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json({ error: 'AI service not configured' }, { status: 500 });
     }
 
-    const formatsToGenerate = formats?.length
-      ? formats.filter(f => REMIX_PROMPTS[f])
-      : Object.keys(REMIX_PROMPTS);
+    // Plan gate for the number of Remix formats in one run. Admins get Pro.
+    const isAdmin = isAdminEmail(user.email);
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('plan')
+      .eq('id', user.id)
+      .single();
+    const tier = isAdmin ? 'pro' : normalizeTier(profile?.plan);
+    const formatLimit = getPlanLimits(tier).remixFormats;
 
-    const brandVoiceNote = brandVoice
-      ? `\n\nBRAND VOICE TO APPLY:\n${brandVoice}\nAdapt the tone and style to match this brand voice.`
-      : ''
+    const requestedFormats = formats?.length
+      ? formats.filter(f => REMIX_PROMPTS[f])
+      // No explicit selection: default to what the plan allows.
+      : Object.keys(REMIX_PROMPTS).slice(0, formatLimit);
+
+    if (requestedFormats.length > formatLimit) {
+      return NextResponse.json(
+        {
+          error: 'Format limit reached',
+          message: `Your plan includes ${formatLimit} Remix formats per run. Upgrade to use all ${Object.keys(REMIX_PROMPTS).length}.`,
+          limit: formatLimit,
+        },
+        { status: 403 }
+      );
+    }
+
+    const gate = await reserveUsage(supabase, user.id, 'remix', {
+      bypassLimit: isAdmin,
+      metadata: { requested_formats: requestedFormats.length },
+    });
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error, message: gate.message }, { status: gate.status });
+    }
+
+    const formatsToGenerate = requestedFormats;
+
+    // The active brand voice comes from the database, never from the client.
+    const { data: activeVoice } = await supabase
+      .from('brand_voices')
+      .select('id, name, tone, vocabulary, personality, description, examples')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    const voiceParts = activeVoice
+      ? [
+          activeVoice.name && `Name: ${activeVoice.name}`,
+          activeVoice.tone && `Tone: ${activeVoice.tone}`,
+          activeVoice.vocabulary && `Vocabulary: ${activeVoice.vocabulary}`,
+          activeVoice.personality && `Personality: ${activeVoice.personality}`,
+          activeVoice.description && `Notes: ${activeVoice.description}`,
+          activeVoice.examples && `Writing sample: ${activeVoice.examples.slice(0, 1500)}`,
+        ].filter(Boolean)
+      : [];
+    const brandVoiceNote = voiceParts.length
+      ? `\n\nBRAND VOICE TO APPLY:\n${voiceParts.join('\n')}\nAdapt the tone and style to match this brand voice.`
+      : '';
 
     const systemPrompt = `You are an expert content repurposing specialist. Transform content into platform-native formats that feel natural and engaging  not like they were copy-pasted from somewhere else.${brandVoiceNote}
 
@@ -410,35 +437,47 @@ Rules:
 - Write words normally without spacing between letters
 - Make each format feel native to its platform`
 
+    if (!formatsToGenerate.length) {
+      await releaseUsage(gate.reservation.eventId);
+      return NextResponse.json({ error: 'No valid formats requested' }, { status: 400 });
+    }
+
     const results: Record<string, string> = {};
+    let failures = 0;
     await Promise.all(
       formatsToGenerate.map(async (format) => {
         const prompt = REMIX_PROMPTS[format];
         if (!prompt) return;
         try {
           const result = await generateWithFallback(
-            `${prompt}\n\n---\n\nSOURCE CONTENT:\n${content}`,
+            `${prompt}\n\n${UNTRUSTED_CONTENT_RULE}\n\n${wrapUntrustedContent('source_content', content)}`,
             systemPrompt,
             {
-              model: 'llama-3.3-70b-versatile',
               maxTokens: 1200,
               temperature: 0.65,
             }
           );
           results[format] = result;
         } catch (err: any) {
+          failures += 1;
           console.error(`[Remix API] Failed to generate ${format}:`, err.message);
           results[format] = `Failed to generate ${format}. Please try again.`;
         }
       })
     );
 
-    void supabase.rpc('increment_usage', {
-      p_user_id: user.id,
-      p_type: 'remix',
-    }).then(({ error }) => {
-      if (error) console.error('[Remix API] Track usage error:', error.message)
-    })
+    if (failures === formatsToGenerate.length) {
+      await releaseUsage(gate.reservation.eventId);
+      return NextResponse.json({ error: 'All formats failed to generate. Please try again.' }, { status: 502 });
+    }
+
+    const { error: historyError } = await supabase.from('remix_history').insert({
+      user_id: user.id,
+      input_text: content,
+      outputs: results,
+      brand_voice_id: activeVoice?.id ?? null,
+    });
+    if (historyError) console.error('[Remix API] history insert error:', historyError.message);
 
     return NextResponse.json({ results });
 

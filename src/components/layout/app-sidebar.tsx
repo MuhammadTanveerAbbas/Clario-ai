@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/contexts/SidebarContext";
@@ -9,8 +10,10 @@ import {
   BrainCircuit,
   CalendarDays,
   Compass,
+  Download,
   FileText,
   History,
+  Image as ImageIcon,
   Layers,
   LayoutDashboard,
   LayoutTemplate,
@@ -49,6 +52,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { name: "Remix Studio", href: "/remix", icon: Layers },
       { name: "Comment Generator", href: "/comments", icon: MessageSquarePlus },
       { name: "Repurpose", href: "/repurpose", icon: RefreshCw },
+      { name: "Downloader", href: "/downloader", icon: Download },
     ],
   },
   {
@@ -74,6 +78,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { name: "Bio Builder", href: "/toolkit/bio-builder", icon: PenLine },
       { name: "Hook Generator", href: "/toolkit/hook-generator", icon: Zap },
       { name: "Repurposer", href: "/toolkit/repurposer", icon: Repeat2 },
+      { name: "Image Prompt", href: "/toolkit/image-prompt", icon: ImageIcon },
     ],
   },
 ];
@@ -161,7 +166,7 @@ function SidebarContent({
           className="flex min-w-0 items-center gap-1.5 no-underline"
           aria-label="Clario dashboard"
         >
-          <img
+          <Image
             src="/Clario.png"
             alt=""
             width={24}

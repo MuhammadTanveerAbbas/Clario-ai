@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  agentRules: false,
   webpack: (config) => {
     config.output.chunkLoadTimeout = 120000;
     config.ignoreWarnings = [
@@ -76,13 +77,13 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.paddle.com https://www.google-analytics.com",
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://www.google-analytics.com",
               "worker-src 'self' blob:",
-              "connect-src 'self' https://*.supabase.co https://api.groq.com https://api.anthropic.com https://www.google-analytics.com https://*.paddle.com wss://*.supabase.co",
+              "connect-src 'self' https://*.supabase.co https://api.groq.com https://api.stripe.com https://www.google-analytics.com wss://*.supabase.co",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: blob: https:",
-              "frame-src https://cdn.paddle.com",
+              "frame-src https://js.stripe.com https://hooks.stripe.com",
               "media-src 'self' blob:",
               "object-src 'none'",
               "base-uri 'self'",

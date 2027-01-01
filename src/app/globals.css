@@ -54,21 +54,17 @@ html, body {
   width: 100%;
 }
 
-/* Hide the page scrollbar on every screen size, scrolling still works */
-html {
+/* Hide scrollbars everywhere; wheel/touch/keyboard scrolling still works */
+* {
+  box-sizing: border-box;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+*::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
-}
-
-* {
-  box-sizing: border-box;
 }
 
 /* Responsive images and media */
