@@ -534,8 +534,8 @@ Released under the MIT license. See [LICENSE](LICENSE).
   <a href="https://github.com/MuhammadTanveerAbbas/Clario-ai/releases"><img src="https://api.iconify.design/lucide/rocket.svg?color=%23EF4444" width="14" height="14" alt=""> Releases</a> ·
   <a href="https://muhammadtanveerabbas.vercel.app"><img src="https://api.iconify.design/lucide/globe.svg?color=%2316A34A" width="14" height="14" alt=""> Website</a> ·
   <a href="https://tanveer-resume.netlify.app"><img src="https://api.iconify.design/lucide/file-text.svg?color=%23EA580C" width="14" height="14" alt=""> Resume</a> ·
+    <a href="https://linkedin.com/in/muhammadtanveerabbas"><img src="https://cdn.jsdelivr.net/npm/devicon@2.18.0/icons/linkedin/linkedin-original.svg" width="14" height="14" alt=""> LinkedIn</a> ·
   <a href="https://github.com/muhammadtanveerabbas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.iconify.design/simple-icons/github.svg?color=%23FFFFFF"><img src="https://api.iconify.design/simple-icons/github.svg?color=%23181717" width="14" height="14" alt=""></picture> GitHub</a> ·
   <a href="https://x.com/m_tanveerabbas"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.iconify.design/simple-icons/x.svg?color=%23FFFFFF"><img src="https://api.iconify.design/simple-icons/x.svg?color=%23000000" width="14" height="14" alt=""></picture> X</a> ·
-  <a href="https://linkedin.com/in/muhammadtanveerabbas"><img src="https://cdn.jsdelivr.net/npm/devicon@2.18.0/icons/linkedin/linkedin-original.svg" width="14" height="14" alt=""> LinkedIn</a> ·
   <a href="https://github.com/MuhammadTanveerAbbas/Clario-ai/pulls"><img src="https://api.iconify.design/lucide/code.svg?color=%230891B2" width="14" height="14" alt=""> Contribute</a>
 </p>
